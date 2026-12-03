@@ -26,8 +26,9 @@ const strip_html_tags               = UInt32(0x1) << 20
 const alpha_sparse      = 0.05
 const alpha_frequent    = 0.95
 
-const regex_cache = Dict{AbstractString,Regex}()
-function mk_regex(regex_string)
+const regex_cache = Dict{String,Regex}()
+function mk_regex(regex_string::AbstractString)
+    regex_string = String(regex_string)
     d = haskey(regex_cache, regex_string) ?
             regex_cache[regex_string] :
             (regex_cache[regex_string] = Regex(regex_string))
@@ -222,7 +223,7 @@ julia> sd.text
 """
 function remove_words!(entity::(Union{AbstractDocument,Corpus}),
     words::Vector{T}) where {T<:AbstractString}
-    skipwords = Set{AbstractString}()
+    skipwords = Set{String}()
     union!(skipwords, words)
     prepare!(entity, strip_patterns, skip_words=skipwords)
 end
@@ -235,14 +236,8 @@ end
 #
 ##############################################################################
 
-function tag_pos!(entity::Union{Corpus,TokenDocument,StringDocument})
-    @warn "tag_pos! is deprecated, Use Perceptrontagger instead"
-    tagger = PerceptronTagger(true)
-    if typeof(entity) == Corpus
-        entity.documents = broadcast(x -> predict(tagger, x), entity.documents)
-    elseif typeof(entity) == StringDocument
-        entity = predict(tagger, tokenize(entity.text))
-    end
+function tag_pos!(::Union{Corpus,TokenDocument,StringDocument})
+    error("tag_pos! has been removed. Use `PerceptronTagger` from TextModels.jl instead.")
 end
 
 """
@@ -409,8 +404,9 @@ julia> text(doc)
 """
 function prepare!(
     crps::Corpus, flags::UInt32;
-    skip_patterns=Set{AbstractString}(), skip_words=Set{AbstractString}()
+    skip_patterns=Set{String}(), skip_words=Set{String}()
 )
+    skip_words = Set{String}(skip_words)  # copy: the caller's set is not modified
     ((flags & strip_sparse_terms) > 0) && union!(skip_words, sparse_terms(crps))
     ((flags & strip_frequent_terms) > 0) && union!(skip_words, frequent_terms(crps))
 
@@ -431,7 +427,7 @@ end
 
 function prepare!(
     d::AbstractDocument, flags::UInt32;
-    skip_patterns=Set{AbstractString}(), skip_words=Set{AbstractString}()
+    skip_patterns=Set{String}(), skip_words=Set{String}()
 )
     ((flags & strip_corrupt_utf8) > 0) && remove_corrupt_utf8!(d)
     ((flags & strip_case) > 0) && remove_case!(d)
@@ -548,8 +544,11 @@ end
 ##
 # internal helper methods
 
-_build_regex(lang, flags::UInt32) = _build_regex(lang, flags, Set{AbstractString}(), Set{AbstractString}())
-_build_regex(lang, flags::UInt32, patterns::Set{T}, words::Set{T}) where {T<:AbstractString} = _combine_regex(_build_regex_patterns(lang, flags, patterns, words))
+_build_regex(@nospecialize(lang::Language), flags::UInt32) = _build_regex(lang, flags, Set{String}(), Set{String}())
+# Patterns and words are copied into `Set{String}`: the caller's sets are not modified, and
+# concrete element types keep the code free of dynamic dispatch (required by `juliac --trim`).
+_build_regex(@nospecialize(lang::Language), flags::UInt32, patterns::AbstractSet, words::AbstractSet) =
+    _combine_regex(_build_regex_patterns(lang, flags, Set{String}(patterns), Set{String}(words)))
 
 function _combine_regex(regex_parts::Set{T}) where {T<:AbstractString}
     l = length(regex_parts)
@@ -564,7 +563,7 @@ function _combine_regex(regex_parts::Set{T}) where {T<:AbstractString}
     mk_regex(String(take!(iob)))
 end
 
-function _build_regex_patterns(lang, flags::UInt32, patterns::Set{T}, words::Set{T}) where {T<:AbstractString}
+function _build_regex_patterns(@nospecialize(lang::Language), flags::UInt32, patterns::Set{String}, words::Set{String})
     #((flags & strip_whitespace) > 0) && push!(patterns, "\\s+")
     if (flags & strip_non_letters) > 0
 	push!(patterns, "[^\\p{L}\\s]")

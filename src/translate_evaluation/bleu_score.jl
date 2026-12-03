@@ -25,7 +25,7 @@ Return a counter containing all n-grams up to `max_order` in the segment with a 
 
 """
 function get_ngrams(segment::Vector{<:AbstractString}, max_order::Integer)
-    ngrams_count = Dict()
+    ngrams_count = Dict{Vector{Symbol},Int}()
     for order in 1:max_order
         for i in 1:(length(segment)-order+1)
             ngram = Symbol.(segment[i:i+order-1])
@@ -67,7 +67,7 @@ bleu_score([one_doc_references], [one_doc_translation], smooth=true)
 """
 function bleu_score(
     reference_corpus::Vector{<:T}, translation_corpus::T;
-    max_order=4, smooth=false
+    max_order::Integer=4, smooth::Bool=false
 ) where {T<:DocumentWithTokenizedSentences}
     matches_by_order = zeros(max_order)
     possible_matches_by_order = zeros(max_order)
@@ -78,9 +78,9 @@ function bleu_score(
         for (references, translation) in zip(reference_corpus, translation_corpus)
             isempty(references) && continue
 
-            reference_length += min([length(r) for r in references]...)
+            reference_length += minimum(length, references)
             translation_length += length(translation)
-            merged_ref_ngram_counts = Dict()
+            merged_ref_ngram_counts = Dict{Vector{Symbol},Int}()
             for reference in references
                 ref_ngrams = get_ngrams(reference, max_order)
                 for (k, v) in ref_ngrams
@@ -92,7 +92,7 @@ function bleu_score(
             end
 
             translation_ngram_counts = get_ngrams(translation, max_order)
-            overlap = Dict()
+            overlap = Dict{Vector{Symbol},Int}()
             for (k, v) in translation_ngram_counts
                 new_counter = min(get(merged_ref_ngram_counts, k, 0), v)
                 if new_counter > 0

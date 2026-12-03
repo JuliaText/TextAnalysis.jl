@@ -36,3 +36,11 @@ using TextAnalysis
     score = bleu_score([[reference1, reference2, reference3]], [hypothesis1])
     @test isapprox(score.bleu, 0.5045, atol=1e-4) #(NLTK)
 end
+
+@testset "BLEU with max_order and smooth" begin
+    refs = [[["the", "cat", "is", "on", "the", "mat"]]]
+    hyp = [["the", "cat", "sat", "on", "the", "mat"]]
+    r = bleu_score(refs, hyp; max_order=2, smooth=true)
+    @test length(r.precisions) == 2
+    @test 0 < r.bleu < 1
+end

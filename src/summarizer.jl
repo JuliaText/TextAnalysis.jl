@@ -28,7 +28,7 @@ function summarize(d::AbstractDocument; ns=5)
     prepare!(c, strip_case | strip_stopwords | stem_words)
     update_lexicon!(c)
     t = tf_idf(dtm(c))
-    T = t * t'
+    T = _gram(t)
     p = pagerank(T)
     return sentences[sort(sortperm(vec(p), rev=true)[1:min(ns, num_sentences)])]
 end

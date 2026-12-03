@@ -449,12 +449,18 @@ Return terms sorted in descending frequency. With `n`, return only the top `n` t
 Accepts a `Corpus`, `AbstractDocument`, lexicon `Dict`, or `DocumentTermMatrix`.
 Ties are sorted alphabetically.
 """
-function top_terms(D::DocumentTermMatrix, ::Val{N}) where {N}
-    counts = @view(sum(D.dtm; dims=1)[1, :])
-    D_pairs = D.terms .=> counts
-    n = min(N, length(D_pairs))
-    # Count decreasing, break ties alphabetically
-    idx = partialsortperm(D_pairs, 1:n; by = p -> (-p.second, p.first))
-    D_pairs[idx]
+function top_terms(D::DocumentTermMatrix, n::Integer)
+    counts = vec(sum(D.dtm; dims=1))
+    _top_pairs(D.terms .=> counts, n)
 end
-top_terms(D::DocumentTermMatrix, n::Int) = top_terms(D, Val(n))
+
+top_terms(x::Union{Dict{String,Int},Corpus,AbstractDocument,DocumentTermMatrix}) = top_terms(x, typemax(Int))
+top_terms(x::Union{Dict{String,Int},Corpus,AbstractDocument,DocumentTermMatrix}, ::Val{N}) where {N} = top_terms(x, N)
+
+# Count decreasing, break ties alphabetically
+_term_order(a::Pair, b::Pair) = a.second > b.second || (a.second == b.second && a.first < b.first)
+
+function _top_pairs(D_pairs::Vector{<:Pair}, n::Integer)
+    sort!(D_pairs; lt=_term_order)
+    resize!(D_pairs, min(n, length(D_pairs)))
+end
