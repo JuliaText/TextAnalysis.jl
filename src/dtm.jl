@@ -458,9 +458,12 @@ top_terms(x::Union{Dict{String,Int},Corpus,AbstractDocument,DocumentTermMatrix})
 top_terms(x::Union{Dict{String,Int},Corpus,AbstractDocument,DocumentTermMatrix}, ::Val{N}) where {N} = top_terms(x, N)
 
 # Count decreasing, break ties alphabetically
-_term_order(a::Pair, b::Pair) = a.second > b.second || (a.second == b.second && a.first < b.first)
+_term_key(p::Pair) = (-p.second, p.first)
 
+# `D_pairs` is a temporary vector and is partially sorted in place.
+# `partialsortperm` is not used: its `Perm` ordering cannot be compiled by `juliac --trim`.
 function _top_pairs(D_pairs::Vector{<:Pair}, n::Integer)
-    sort!(D_pairs; lt=_term_order)
-    resize!(D_pairs, min(n, length(D_pairs)))
+    n = min(n, length(D_pairs))
+    partialsort!(D_pairs, 1:n; by=_term_key)
+    D_pairs[1:n]
 end
