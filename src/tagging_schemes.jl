@@ -2,15 +2,13 @@
 # https://en.wikipedia.org/wiki/Inside%E2%80%93outside%E2%80%93beginning_(tagging)
 # https://chameleonmetadata.com/Education/NLP-3/ref_nlp_encoding_schemes_list.php
 
-using InteractiveUtils: subtypes
-
 abstract type tag_scheme end
 
 struct BIO1 <: tag_scheme end # BIO
 struct BIO2 <: tag_scheme end
 struct BIOES <: tag_scheme end
 
-const available_schemes = Dict(string(nameof(type)) => type for type in subtypes(tag_scheme))
+const available_schemes = ("BIO1", "BIO2", "BIOES")
 
 """
     tag_scheme!(tags, current_scheme::String, new_scheme::String)
@@ -50,13 +48,31 @@ function tag_scheme!(tags, current_scheme::String, new_scheme::String)
     new_scheme = uppercase(new_scheme)
     (isempty(tags) || isequal(current_scheme, new_scheme)) && return
 
-    current_scheme = get(available_schemes, current_scheme, nothing)
-    new_scheme = get(available_schemes, new_scheme, nothing)
+    (current_scheme in available_schemes && new_scheme in available_schemes) ||
+        error("Invalid tagging scheme")
 
-    (isnothing(current_scheme) || isnothing(new_scheme)) && error("Invalid tagging scheme")
-
-    tag_scheme!(tags, current_scheme(), new_scheme())
+    # Explicit branches instead of a name => type lookup keep every call statically
+    # resolvable (required by `juliac --trim`).
+    if current_scheme == "BIO1"
+        _tag_scheme!(tags, BIO1(), new_scheme)
+    elseif current_scheme == "BIO2"
+        _tag_scheme!(tags, BIO2(), new_scheme)
+    else
+        _tag_scheme!(tags, BIOES(), new_scheme)
+    end
 end
+
+function _tag_scheme!(tags, current_scheme::tag_scheme, new_scheme::String)
+    if new_scheme == "BIO1"
+        tag_scheme!(tags, current_scheme, BIO1())
+    elseif new_scheme == "BIO2"
+        tag_scheme!(tags, current_scheme, BIO2())
+    else
+        tag_scheme!(tags, current_scheme, BIOES())
+    end
+end
+
+tag_scheme!(tags, ::T, ::T) where {T<:tag_scheme} = nothing
 
 function tag_scheme!(tags, current_scheme::BIO1, new_scheme::BIO2)
     for i in eachindex(tags)

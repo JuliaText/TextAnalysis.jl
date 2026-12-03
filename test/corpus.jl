@@ -55,3 +55,10 @@ using DataFrames
     @test df[2, :Text] == "goodbye world"
     @test df[2, :Length] == 13
 end
+@testset "Corpus deleteat!" begin
+    crps = Corpus([StringDocument("one"), StringDocument("two"), StringDocument("three")])
+    deleteat!(crps, 2)
+    @test text.(documents(crps)) == ["one", "three"]
+    delete!(crps, 1)
+    @test text.(documents(crps)) == ["three"]
+end

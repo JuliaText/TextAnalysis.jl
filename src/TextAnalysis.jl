@@ -11,7 +11,6 @@ using Tables
 using DataStructures
 using Statistics
 using Serialization
-using ProgressMeter
 using DocStringExtensions
 
 import Base: depwarn, merge!
@@ -37,9 +36,8 @@ export remove_corrupt_utf8
 export remove_corrupt_utf8!
 export remove_case
 export remove_case!
-export remove_words, remove_stop_words
 export remove_words!, remove_stop_words!
-export stem, tag_pos
+export stem
 export stem!, tag_pos!
 export remove_html_tags, remove_html_tags!
 export prepare!
@@ -51,7 +49,7 @@ export hash_dtv, each_hash_dtv, hash_dtm, hash_tdm
 export CooMatrix, coom
 export standardize!
 export tf, tf_idf, bm_25, lsa, lda, summarize, cos_similarity
-export tf!, tf_idf!, bm_25!, lda!
+export tf!, tf_idf!, bm_25!
 export remove_patterns!, remove_patterns
 export prune!
 export top_terms
@@ -66,7 +64,7 @@ export tag_scheme!
 export rouge_l_summary, rouge_l_sentence, rouge_n, Score, average, argmax
 export bleu_score
 
-export PerceptronTagger, fit!, predict
+export fit!, predict
 
 export Vocabulary, lookup, update
 export everygram, padding_ngram

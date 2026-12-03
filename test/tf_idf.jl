@@ -139,3 +139,12 @@
         ]
     end
 end
+
+@testset "cos_similarity sparse and dense agree" begin
+    m = sparse([1.0 0.0 2.0; 0.0 0.0 0.0; 3.0 1.0 0.0])
+    cs = cos_similarity(m)
+    @test cs isa SparseMatrixCSC
+    @test Matrix(cs) ≈ cos_similarity(Matrix(m))
+    @test cs[2, 2] == 0  # empty document
+    @test cs[1, 1] ≈ 1
+end

@@ -6,9 +6,9 @@
 
 mutable struct DocumentMetadata
     language::Language
-    title::AbstractString
-    author::AbstractString
-    timestamp::AbstractString
+    title::String
+    author::String
+    timestamp::String
     custom::Any
 
     @doc """
@@ -421,11 +421,4 @@ A vector of term-count pairs containing up to `n` entries.
 If `n` is larger than the number of distinct tokens in `d`, all distinct terms
 are returned.
 """
-function top_terms(d::AbstractDocument, ::Val{N}) where {N}
-    D_pairs = collect(pairs(countmap(tokens(d))))
-    n = min(N, length(D_pairs))
-    # Count decreasing, break ties alphabetically
-    idx = partialsortperm(D_pairs, 1:n; by = p -> (-p.second, p.first))
-    D_pairs[idx]
-end
-top_terms(d::AbstractDocument, n::Int) = top_terms(d, Val(n))
+top_terms(d::AbstractDocument, n::Integer) = _top_pairs(collect(pairs(countmap(tokens(d)))), n)

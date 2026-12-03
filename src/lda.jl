@@ -21,6 +21,32 @@ Topic() = Topic(0, Dict{Int,Int}())
 
 end
 
+# Minimal progress display for Gibbs sampling.
+# Output goes to `stderr` only when it is a terminal. The `isa` check gives the compiler
+# a concrete IO type, so the code can be compiled by `juliac --trim`.
+mutable struct LdaProgress
+    const total::Int
+    const enabled::Bool
+    done::Int
+    last_update::UInt64
+end
+LdaProgress(total::Int, enabled::Bool) = LdaProgress(total, enabled, 0, time_ns())
+
+function _next!(p::LdaProgress)
+    p.done += 1
+    p.enabled || return nothing
+    io = stderr
+    io isa Base.TTY || return nothing
+    now = time_ns()
+    finished = p.done >= p.total
+    if finished || now - p.last_update > 100_000_000  # update at most every 0.1 s
+        p.last_update = now
+        print(io, "\rLDA Gibbs sampling: ", p.done, "/", p.total, " iterations")
+        finished && println(io)
+    end
+    return nothing
+end
+
 """
     ϕ, θ = lda(dtm::DocumentTermMatrix, ntopics::Int, iterations::Int, α::Float64, β::Float64; kwargs...)
 
@@ -36,7 +62,7 @@ Perform [Latent Dirichlet allocation](https://en.wikipedia.org/wiki/Latent_Diric
   `β < 1` yields a sparse word mixture, `β > 1` yields a more uniform word mixture
 
 # Keyword Arguments
-- `showprogress::Bool`: Show a progress bar during Gibbs sampling (default: `true`)
+- `showprogress::Bool`: Show the progress of Gibbs sampling when `stderr` is a terminal (default: `true`)
 
 # Returns
 - `ϕ`: `ntopics × nwords` sparse matrix of word probabilities per topic
@@ -74,7 +100,8 @@ function lda(
     probs = Vector{Float64}(undef, ntopics)
 
     # Gibbs sampling
-    @showprogress enabled = showprogress for _ in 1:iteration
+    progress = LdaProgress(iteration, showprogress)
+    for _ in 1:iteration
         for doc in docs
             for (i, word) in enumerate(doc.text)
                 topicid_current = doc.topic[i]
@@ -108,13 +135,16 @@ function lda(
                 topics[new_topicid].wordcount[word] = get(topics[new_topicid].wordcount, word, 0) + 1
             end
         end
+        _next!(progress)
     end
 
     # ϕ
     # topic x word sparse matrix.
     ϕ = spzeros(ntopics, number_of_words)
-    θ = getfield.(docs, :topicidcount)
-    θ = Float64.(hcat(θ...))
+    θ = Matrix{Float64}(undef, ntopics, number_of_documents)
+    for (docid, doc) in enumerate(docs), topicid in 1:ntopics
+        θ[topicid, docid] = doc.topicidcount[topicid]
+    end
     θ ./= sum(θ, dims=1)
     for topic in 1:ntopics
         t = topics[topic]

@@ -28,3 +28,13 @@
         "sample" => 1,
         "text" => 1))
 end
+
+@testset "ngramize returns Dict{String,Int}" begin
+    words = ["To", "be", "or", "not", "to", "be"]
+    @test TextAnalysis.ngramize(Languages.English(), words, 1) isa Dict{String,Int}
+    @test TextAnalysis.ngramize(Languages.English(), words, 2) isa Dict{String,Int}
+    @test TextAnalysis.ngramize(Languages.English(), words, 1, 2) isa Dict{String,Int}
+    sub = split("To be or not to be")
+    @test TextAnalysis.ngramize(Languages.English(), sub, 1) == TextAnalysis.ngramize(Languages.English(), words, 1)
+    @test TextAnalysis.ngramize(Languages.English(), sub, 1) isa Dict{String,Int}
+end

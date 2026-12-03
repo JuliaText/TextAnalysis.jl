@@ -7,18 +7,19 @@ Compute the n-grams of `tokens` of order `n`.
 
 ```julia-repl
 julia> ngramize(Languages.English(), ["To", "be", "or", "not", "to"], 3)
-Dict{AbstractString,Int64} with 3 entries:
+Dict{String, Int64} with 3 entries:
   "be or not" => 1
   "or not to" => 1
   "To be or"  => 1
 ```
 """
-function ngramize(lang::S, words::Vector{T}, nlist::Integer...) where {S<:Language,T<:AbstractString}
-    (length(nlist) == 1) && (first(nlist) == 1) && return onegramize(lang, words)
+function ngramize(@nospecialize(lang::Language), words::Vector{T}, nlist::Integer...) where {T<:AbstractString}
+    # `T === String` is known at compile time, so the return type is always `Dict{String,Int}`
+    (T === String) && (length(nlist) == 1) && (first(nlist) == 1) && return onegramize(lang, words)
 
     n_words = length(words)
 
-    tokens = Dict{AbstractString,Int}()
+    tokens = Dict{String,Int}()
 
     for n in nlist
         for index in 1:(n_words-n+1)
@@ -29,7 +30,7 @@ function ngramize(lang::S, words::Vector{T}, nlist::Integer...) where {S<:Langua
     return tokens
 end
 
-ngramize(lang::Language, str::AbstractString, n::Integer) = ngramize(lang, tokenize(lang, str), n)
+ngramize(@nospecialize(lang::Language), str::AbstractString, n::Integer) = ngramize(lang, tokenize(lang, str), n)
 
 """
     onegramize(lang, tokens)
@@ -48,7 +49,7 @@ Dict{String,Int64} with 5 entries:
   "be"  => 2
 ```
 """
-function onegramize(lang::S, words::Vector{T}) where {S<:Language,T<:AbstractString}
+function onegramize(@nospecialize(lang::Language), words::Vector{T}) where {T<:AbstractString}
     tokens = Dict{T,Int}()
 
     for word in words
