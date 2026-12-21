@@ -147,4 +147,14 @@ end
     @test Matrix(cs) ≈ cos_similarity(Matrix(m))
     @test cs[2, 2] == 0  # empty document
     @test cs[1, 1] ≈ 1
+
+    # SparseMatrixCSC with trailing buffer capacity (length(rowvals) > nnz)
+    m_padded = copy(m)
+    push!(m_padded.rowval, 0)
+    push!(m_padded.nzval, 999.0)
+    @test Matrix(cos_similarity(m_padded)) ≈ Matrix(cs)
+
+    # Complex sparse matrix: _gram matches A * A'
+    mc = sparse([1.0 + 2.0im 0.0im; 3.0im 4.0 - 1.0im])
+    @test Matrix(TextAnalysis._gram(mc)) == Matrix(mc) * Matrix(mc)'
 end

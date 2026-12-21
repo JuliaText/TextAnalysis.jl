@@ -3,30 +3,31 @@
 
 Compute `A * A'`.
 
-For a `SparseMatrixCSC`, the transpose is built explicitly: `SparseArrays` transposes through
+For a `SparseMatrixCSC`, the adjoint is built explicitly: `SparseArrays` transposes through
 `ftranspose(A, f::Function)`, which `juliac --trim` cannot compile.
 """
 _gram(A::AbstractMatrix) = A * A'
-_gram(A::SparseMatrixCSC) = A * _transpose(A)
+_gram(A::SparseMatrixCSC) = A * _adjoint(A)
 
-function _transpose(A::SparseMatrixCSC{Tv,Ti}) where {Tv,Ti<:Integer}
+function _adjoint(A::SparseMatrixCSC{Tv,Ti}) where {Tv,Ti<:Integer}
     m, n = size(A)
     rows, vals = rowvals(A), nonzeros(A)
+    nz = nnz(A)
     colptr = Vector{Ti}(undef, m + 1)
     fill!(colptr, zero(Ti))
     colptr[1] = 1
-    for r in rows
-        colptr[r+1] += 1
+    for j in 1:n, k in nzrange(A, j)
+        colptr[rows[k]+1] += 1
     end
     cumsum!(colptr, colptr)
     next = colptr[1:m]
-    rowval = Vector{Ti}(undef, length(rows))
-    nzval = Vector{Tv}(undef, length(vals))
+    rowval = Vector{Ti}(undef, nz)
+    nzval = Vector{Tv}(undef, nz)
     for j in 1:n, k in nzrange(A, j)
         r = rows[k]
         dest = next[r]
         rowval[dest] = j
-        nzval[dest] = vals[k]
+        nzval[dest] = conj(vals[k])
         next[r] += 1
     end
     SparseMatrixCSC(n, m, colptr, rowval, nzval)
