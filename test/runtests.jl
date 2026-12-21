@@ -24,6 +24,7 @@ tests = [
     "evaluation_metrics.jl"
     "LM.jl"
     "translate_evaluation.jl"
+    "aqua.jl"
 ]
 
 function run_tests()

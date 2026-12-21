@@ -105,3 +105,13 @@ end
     end
 end
 
+
+@testset "Vocabulary does not modify its input" begin
+    voc = ["my", "name", "is", "salman"]
+    Vocabulary(voc, 1, "<unk>")
+    @test voc == ["my", "name", "is", "salman"]
+    # several models from the same word list (used to fail with "unk_label is in vocab")
+    @test MLE(voc) isa MLE
+    @test Laplace(voc) isa Laplace
+    @test voc == ["my", "name", "is", "salman"]
+end

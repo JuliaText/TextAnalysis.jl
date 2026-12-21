@@ -178,12 +178,12 @@ Access the co-occurrence matrix field `coom` of a `CooMatrix` `c`.
 coom(c::CooMatrix) = c.coom
 
 """
-    coom(entity, eltype=Float [;window=5, normalize=true])
+    coom(entity, eltype=Float64 [;window=5, normalize=true])
 
 Access the co-occurrence matrix of the `CooMatrix` associated
 with the `entity`. The `CooMatrix{T}` will first be
 created in order for the actual matrix to be accessed.
 """
-coom(entity, eltype::Type{T}=Float;
+coom(entity, eltype::Type{T}=Float64;
     window::Int=5, normalize::Bool=true, mode::Symbol=:default) where {T<:AbstractFloat} =
     coom(CooMatrix{T}(entity, window=window, normalize=normalize, mode=mode))

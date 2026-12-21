@@ -81,18 +81,16 @@ end
 $(TYPEDSIGNATURES)
 """
 function Vocabulary(word::Vector{T}, unk_cutoff=1, unk_label="<unk>") where {T<:AbstractString}
-    if unk_label in word
-        error("unk_label is in vocab")
-    else
-        word = push!(word, unk_label)
-    end
-    vocab = countmap(word)
-    for value in vocab
-        if value[2] < unk_cutoff && value[1] != unk_label
-            delete!(vocab, value[1])
+    unk_label in word && error("unk_label is in vocab")
+    # Copy instead of `push!`: the caller's vector must not be modified.
+    allword = String[word; unk_label]
+    vocab = Dict{String,Int}()
+    for (w, count) in countmap(allword)
+        if count >= unk_cutoff || w == unk_label
+            vocab[w] = count
         end
     end
-    Vocabulary(vocab, unk_cutoff, unk_label, word)
+    Vocabulary(vocab, unk_cutoff, unk_label, allword)
 end
 
 """
@@ -115,11 +113,6 @@ Return a vector of strings.
 See [`Vocabulary`](@ref)
 """
 function lookup(voc::Vocabulary, word::AbstractVector{T})::Vector{T} where {T<:AbstractString}
-    return map(word) do w
-        if w in keys(voc.vocab)
-            w
-        else
-            voc.unk_label
-        end
-    end
+    unk_label = convert(T, voc.unk_label)
+    return T[haskey(voc.vocab, w) ? w : unk_label for w in word]
 end

@@ -119,3 +119,12 @@
     @test [pair.first for pair in top5] == [",", "thou", "And", "and", ";"]
     @test [pair.second for pair in top5] == [29, 6, 5, 5, 3]
 end
+
+@testset "TextHashFunction" begin
+    h = TextHashFunction(10)
+    @test sprint(show, h) == "TextHashFunction(hash, 10)"
+    @test 1 <= index_hash("word", h) <= 10
+    crps = Corpus([StringDocument("To be or not to be")])
+    @test hash_dtm(crps, h) == hash_dtv(crps[1], h)
+    @test size(hash_dtm(crps)) == (1, 100)
+end

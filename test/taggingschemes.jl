@@ -43,3 +43,13 @@
         @test tags_BIO2 == output_tags
     end
 end
+
+@testset "Tagging scheme names" begin
+    tags = ["I-LOC", "O"]
+    @test_throws ErrorException tag_scheme!(tags, "BIO1", "XYZ")
+    @test_throws ErrorException tag_scheme!(tags, "XYZ", "BIO2")
+    tag_scheme!(tags, "bio1", "bio2")  # names are case-insensitive
+    @test tags == ["B-LOC", "O"]
+    tag_scheme!(tags, "BIO2", "BIO2")  # same scheme: no change
+    @test tags == ["B-LOC", "O"]
+end

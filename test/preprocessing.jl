@@ -157,3 +157,17 @@ end
         @test isequal(crps[1].text, join(expected, ' '))
     end
 end
+
+@testset "prepare! does not modify skip sets" begin
+    skip_words = Set{AbstractString}(["fox"])
+    skip_patterns = Set(["\\d+"])
+    crps = Corpus([StringDocument("the quick brown fox 42")])
+    prepare!(crps, strip_articles; skip_words=skip_words, skip_patterns=skip_patterns)
+    @test strip(text(crps[1])) == "quick brown"
+    @test skip_words == Set(["fox"])
+    @test skip_patterns == Set(["\\d+"])
+
+    sd = StringDocument("the quick brown fox")
+    prepare!(sd, strip_patterns; skip_words=Set(["quick"]))
+    @test !occursin("quick", text(sd))
+end

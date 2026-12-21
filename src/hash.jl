@@ -18,10 +18,13 @@
 #
 ##############################################################################
 
-mutable struct TextHashFunction
-    hash_function::Function
+# The type parameter makes calls to `hash_function` statically resolvable (required by `juliac --trim`).
+mutable struct TextHashFunction{F<:Function}
+    hash_function::F
     cardinality::Int
 end
+
+Base.show(io::IO, h::TextHashFunction) = print(io, "TextHashFunction(", h.hash_function, ", ", h.cardinality, ")")
 
 """
     TextHashFunction(cardinality)

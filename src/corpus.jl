@@ -121,7 +121,9 @@ Base.popfirst!(crps::Corpus) = popfirst!(crps.documents)
 function Base.insert!(crps::Corpus, index::Int, d::AbstractDocument)
     insert!(crps.documents, index, d)
 end
-Base.delete!(crps::Corpus, index::Integer) = delete!(crps.documents, index)
+Base.deleteat!(crps::Corpus, index::Integer) = deleteat!(crps.documents, index)
+# `delete!` is kept for backward compatibility; it removes the document at `index`.
+Base.delete!(crps::Corpus, index::Integer) = deleteat!(crps, index)
 
 ##############################################################################
 #
@@ -236,7 +238,7 @@ function update_inverse_index!(crps::Corpus)
         ngram_arr = isa(doc, NGramDocument) ? collect(keys(ngrams(doc))) : tokens(doc)
         ngram_arr = convert(Vector{String}, ngram_arr)
         for ngram in ngram_arr
-            key = get!(() -> [], idx, ngram)
+            key = get!(() -> Int[], idx, ngram)
             push!(key, i)
         end
     end
@@ -331,12 +333,6 @@ julia> top_terms(m, 5)
      "or" => 2
 ```
 """
-function top_terms(lx::Dict{String,Int}, ::Val{N}) where {N}
-    D_pairs = collect(pairs(lx))
-    n = min(N, length(D_pairs))
-    # Count decreasing, break ties alphabetically
-    idx = partialsortperm(D_pairs, 1:n, by = p -> (-p.second, p.first)) 
-    D_pairs[idx]
-end
-top_terms(lx::Dict{String,Int}, n::Int) = top_terms(lx, Val(n))
-top_terms(crps::Corpus, n::Int) = top_terms(lexicon(crps), Val(n))
+top_terms(lx::Dict{String,Int}, n::Integer) = _top_pairs(collect(pairs(lx)), n)
+top_terms(crps::Corpus, n::Integer) = top_terms(lexicon(crps), n)
+

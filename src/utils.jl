@@ -1,3 +1,37 @@
+"""
+    _gram(A)
+
+Compute `A * A'`.
+
+For a `SparseMatrixCSC`, the transpose is built explicitly: `SparseArrays` transposes through
+`ftranspose(A, f::Function)`, which `juliac --trim` cannot compile.
+"""
+_gram(A::AbstractMatrix) = A * A'
+_gram(A::SparseMatrixCSC) = A * _transpose(A)
+
+function _transpose(A::SparseMatrixCSC{Tv,Ti}) where {Tv,Ti<:Integer}
+    m, n = size(A)
+    rows, vals = rowvals(A), nonzeros(A)
+    colptr = Vector{Ti}(undef, m + 1)
+    fill!(colptr, zero(Ti))
+    colptr[1] = 1
+    for r in rows
+        colptr[r+1] += 1
+    end
+    cumsum!(colptr, colptr)
+    next = colptr[1:m]
+    rowval = Vector{Ti}(undef, length(rows))
+    nzval = Vector{Tv}(undef, length(vals))
+    for j in 1:n, k in nzrange(A, j)
+        r = rows[k]
+        dest = next[r]
+        rowval[dest] = j
+        nzval[dest] = vals[k]
+        next[r] += 1
+    end
+    SparseMatrixCSC(n, m, colptr, rowval, nzval)
+end
+
 
 """
     weighted_lcs(X, Y, weighted=true, f=sqrt)
@@ -13,7 +47,7 @@ Compute the Weighted Longest Common Subsequence of X and Y.
 # Returns
 - `Float32`: Length of the weighted longest common subsequence
 """
-function weighted_lcs(X, Y, weighted=true, f=sqrt)
+function weighted_lcs(X, Y, weighted=true, f::F=sqrt) where {F}
     result = weighted_lcs_inner(X, Y, weighted, f)
 
     return result.c_table[end, end]
@@ -33,7 +67,7 @@ Compute the tokens of the Weighted Longest Common Subsequence of X and Y.
 # Returns
 - `Vector{String}`: Array of tokens in the longest common subsequence
 """
-function weighted_lcs_tokens(X, Y, weighted=true, f=sqrt)
+function weighted_lcs_tokens(X, Y, weighted=true, f::F=sqrt) where {F}
     m, n, c_table, _w_table = weighted_lcs_inner(X, Y, weighted, f)
 
     # if weighted == true 
@@ -60,7 +94,7 @@ function weighted_lcs_tokens(X, Y, weighted=true, f=sqrt)
     return lcs  # the lcs string
 end
 
-function weighted_lcs_inner(X, Y, weighted=true, f=sqrt)
+function weighted_lcs_inner(X, Y, weighted=true, f::F=sqrt) where {F}
     m, n = length(X), length(Y)
     c_table = zeros(Float32, m + 1, n + 1)
     w_table = zeros(Int32, m + 1, n + 1)

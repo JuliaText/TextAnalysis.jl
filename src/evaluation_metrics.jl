@@ -39,14 +39,14 @@ Base.show(io::IO, score::Score) = Base.write(io,
 Return average values of scores as a [`Score`](@ref) with precision/recall/fmeasure.
 """
 function average(scores::Vector{Score})::Score
-    res = reduce(scores, init=zeros(Float32, 3)) do acc, i
-        acc + [
-            i.precision
-            i.recall
-            i.fmeasure
-        ]
+    precision = recall = fmeasure = 0.0f0
+    for s in scores
+        precision += s.precision
+        recall += s.recall
+        fmeasure += s.fmeasure
     end
-    Score((res ./ length(scores))...)
+    n = length(scores)
+    Score(precision / n, recall / n, fmeasure / n)
 end
 
 """
@@ -128,7 +128,7 @@ See [Rouge: A package for automatic evaluation of summaries](http://www.aclweb.o
 See also: [`rouge_n`](@ref), [`rouge_l_summary`](@ref)
 """
 function rouge_l_sentence(references::Vector{<:AbstractString}, candidate::AbstractString, β=8;
-    weighted=false, weight_func=sqrt, lang=Languages.English())::Vector{Score}
+    weighted=false, weight_func::F=sqrt, lang=Languages.English())::Vector{Score} where {F}
     ngram_cand = tokenize(lang, candidate)
     rouge_l_list = Score[]
 
@@ -161,29 +161,19 @@ See also: [`rouge_l_sentence`](@ref), [`rouge_n`](@ref)
 function rouge_l_summary(references::Vector{<:AbstractString}, candidate::AbstractString, β::Int;
     lang=Languages.English())::Vector{Score}
     rouge_l_list = Score[]
-    ref_sent_tokens = map(references) do ref_sents
-        map(split_sentences(ref_sents)) do ref_sent
-            tokenize(lang, ref_sent)
-        end
-    end
+    ref_sent_tokens = [_sentence_tokens(lang, ref_sents) for ref_sents in references]
+    ref_sent_total_tokens = [sum(length, ref_tokens; init=0) for ref_tokens in ref_sent_tokens]
 
-    ref_sent_total_tokens = map(ref_sent_tokens) do ref_tokens
-        sum(length, ref_tokens)
-    end
-
-    cand_sent_list = split_sentences(candidate)
-    cand_sent_tokens = map(cand_sent_list) do cand_sent
-        tokenize(lang, cand_sent)
-    end
-
-    cand_total_tokens_length = sum(length, cand_sent_tokens)
+    cand_sent_tokens = _sentence_tokens(lang, candidate)
+    cand_total_tokens_length = sum(length, cand_sent_tokens; init=0)
 
     for i in eachindex(ref_sent_tokens)
         sum_value = 0
 
         for ref_sent in ref_sent_tokens[i]
-            l_ = reduce(cand_sent_tokens, init=String[]) do acc, cand_sent
-                append!(acc, weighted_lcs_tokens(ref_sent, cand_sent, false))
+            l_ = String[]
+            for cand_sent in cand_sent_tokens
+                append!(l_, weighted_lcs_tokens(ref_sent, cand_sent, false))
             end
             sum_value += count(!isempty, unique(l_))
         end
@@ -196,3 +186,7 @@ function rouge_l_summary(references::Vector{<:AbstractString}, candidate::Abstra
 
     return rouge_l_list
 end
+
+# Tokens of each sentence of `text`
+_sentence_tokens(lang::Language, text::AbstractString) =
+    Vector{String}[convert(Vector{String}, tokenize(lang, sentence)) for sentence in split_sentences(text)]

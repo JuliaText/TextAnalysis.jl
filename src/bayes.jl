@@ -97,7 +97,7 @@ Fit the weights for the model on the input data.
 function fit!(c::NaiveBayesClassifier, x::Features, class)
     n = findfirst(==(class), c.classes)
 
-    @assert !isnothing(n) "class \"$class\" is not present in the list $(c.classes)"
+    isnothing(n) && throw(AssertionError("class \"$class\" is not present in the list [$(join(c.classes, ", "))]"))
 
     c.weights[:, n] .+= x
     return c

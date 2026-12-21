@@ -99,3 +99,10 @@
     end
     @test_throws ErrorException TextAnalysis.CooMatrix{T}(nd)
 end
+
+@testset "coom with default element type" begin
+    doc = StringDocument("this is a string document")
+    C = coom(doc)
+    @test eltype(C) == Float64
+    @test C == coom(CooMatrix(doc))
+end

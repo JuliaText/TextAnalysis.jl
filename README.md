@@ -35,6 +35,28 @@ The [TextModels](https://github.com/JuliaText/TextModels.jl) package enhances th
 pkg> add TextAnalysis
 ```
 
+Julia 1.10 or newer is required.
+
+## Static compilation (JuliaC `--trim`)
+
+TextAnalysis is written to compile with [JuliaC](https://github.com/JuliaLang/JuliaC.jl) `--trim=safe`
+(Julia 1.12+). A test application that uses documents, corpora, `prepare!`, stemming,
+document-term matrices, TF-IDF/BM25, LSA, LDA, co-occurrence matrices, `summarize`,
+the Naive Bayes classifier, tagging schemes, ROUGE, BLEU and the language models
+compiles with no verifier errors, and its output is identical to the same code run under regular Julia.
+
+Requirements and limitations:
+
+- WordTokenizers 1.0 or newer, Snowball.jl 0.1.2 or newer and Languages.jl 0.4.8 or newer.
+  Older releases of these packages are still supported for regular use, but they can't be trimmed:
+  - Snowball.jl 0.1.1 restricts WordTokenizers to 0.5, whose dependencies run code in `__init__`
+    that the `juliac` verifier rejects.
+  - Languages.jl 0.4.7 builds its trigram tables in `__init__` from JSON into untyped globals
+    and reads its word lists (stop words, articles, etc.) through type-specialized methods.
+- `hash_dtm(crps)` uses the corpus's `TextHashFunction`, whose type is only known at run time.
+  In trimmed binaries, pass it explicitly: `hash_dtm(crps, TextHashFunction())`.
+- `lda` reports progress only when `stderr` is a terminal.
+
 ## Contributing and Reporting Bugs
 
 Contributions, in the form of bug-reports, pull requests, additional documentation are encouraged. They can be made to the Github repository.

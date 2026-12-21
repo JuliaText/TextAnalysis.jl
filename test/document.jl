@@ -101,3 +101,10 @@
         end
     end
 end
+
+@testset "top_terms" begin
+    sd = StringDocument("To be or not to be")
+    @test top_terms(sd) == ["be" => 2, "To" => 1, "not" => 1, "or" => 1, "to" => 1]
+    @test top_terms(sd, Val(2)) == top_terms(sd, 2) == ["be" => 2, "To" => 1]
+    @test top_terms(sd, 100) == top_terms(sd)
+end

@@ -150,6 +150,7 @@ function alpha_gammma(m::WittenBellInterpolated, templ_lm::DefaultDict, word, co
     local gam
     accum = templ_lm[context]
     s = float(sum(accum))
+    alpha = 1 / s
     for (text, count) in accum
         if text == word
             alpha = (float(count) / s)
@@ -225,6 +226,7 @@ function alpha_gammma(m::KneserNeyInterpolated, templ_lm::DefaultDict, word, con
     local gamma
     accum = templ_lm[context]
     s = float(sum(accum))
+    alpha = 1 / length(m.vocab.vocab)
     for (text, count) in accum
         if text == word
             alpha = (max(float(count) - m.discount, 0.0) / s)

@@ -7,8 +7,14 @@ Return an appropriate stemmer based on the language of the document.
 - `d`: Document for which to select stemmer
 """
 function stemmer_for_document(d::AbstractDocument)
-    Stemmer(lowercase(Languages.english_name(language(d))))
+    Stemmer(lowercase(_english_name(language(d))))
 end
+
+# Same result as `Languages.english_name(lang)`, whose methods are defined per language type.
+# The language is stored as an abstract `Language`, so calling `english_name` would be a
+# dynamic dispatch, which `juliac --trim` cannot compile.
+_english_name(@nospecialize(lang::Language)) =
+    String(getfield(getfield(typeof(lang)::DataType, :name)::Core.TypeName, :name)::Symbol)
 
 """
     stem!(doc)

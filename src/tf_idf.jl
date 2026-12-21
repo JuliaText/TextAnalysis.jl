@@ -315,8 +315,8 @@ bm_25(dtm::AbstractMatrix{T}; κ::Int=2, β::Float64=0.75) where {T<:AbstractFlo
 bm_25(dtm::DocumentTermMatrix; κ::Int=2, β::Float64=0.75) =
     bm_25(dtm.dtm, κ=κ, β=β)
 
-bm_25!(dtm::DocumentTermMatrix; κ::Int=2, β::Float64=0.75) =
-    bm_25!(dtm.dtm, κ=κ, β=β)
+# This does not make sense, since DocumentTermMatrix is based on an array of integers
+#bm_25!(dtm::DocumentTermMatrix; κ::Int=2, β::Float64=0.75) = bm_25!(dtm.dtm, κ=κ, β=β)
 
 # The score was modified according to for bm25:
 #   https://opensourceconnections.com/blog/2015/10/16/bm25-the-next-generation-of-lucene-relevation/
@@ -355,9 +355,18 @@ Matrix(cs)
 ```
 """
 function cos_similarity(tfm::AbstractMatrix)
-    cs = tfm * tfm'
-    d = sqrt.(diag(cs))
+    cs = float(_gram(tfm))
+    d = [sqrt(cs[i, i]) for i in axes(cs, 1)]
     # prevent division by zero  (only occurs for empty documents)
-    d[findall(iszero, d)] .= 1
-    cs ./ (d * d')
+    replace!(x -> iszero(x) ? one(x) : x, d)
+    _divide_by_norms!(cs, d)
+end
+
+_divide_by_norms!(cs::AbstractMatrix, d::Vector) = (cs ./= d .* d'; cs)
+function _divide_by_norms!(cs::SparseMatrixCSC, d::Vector)
+    rows, vals = rowvals(cs), nonzeros(cs)
+    for j in axes(cs, 2), k in nzrange(cs, j)
+        vals[k] /= d[rows[k]] * d[j]
+    end
+    cs
 end
